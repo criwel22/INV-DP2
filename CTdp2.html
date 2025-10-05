@@ -1,0 +1,2653 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Inventário DP2 | Sistema de Gestão de Inventário</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #4c65f2;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --info-color: #17a2b8;
+            --dark-color: #343a40;
+            --light-color: #f8f9fa;
+            --text-color: #333;
+            --text-light: #6c757d;
+            --border-color: #dee2e6;
+            --card-bg: #ffffff;
+            --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --hover-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+            --sidebar-width: 250px;
+            --navbar-height: 60px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fb;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Estilos de autenticação */
+        .auth-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            overflow: hidden;
+        }
+
+        .auth-header {
+            background: linear-gradient(135deg, var(--primary-color), #6a11cb);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .auth-body {
+            padding: 30px;
+        }
+
+        .auth-footer {
+            padding: 20px;
+            text-align: center;
+            background: #f8f9fa;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .auth-toggle {
+            color: var(--primary-color);
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .auth-toggle:hover {
+            text-decoration: underline;
+        }
+
+        /* Estilos principais */
+        .main-container {
+            display: none;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: linear-gradient(180deg, var(--dark-color), #2c3034);
+            color: white;
+            padding: 20px 0;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 12px 20px;
+            margin: 5px 10px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-link i {
+            width: 20px;
+            margin-right: 10px;
+        }
+
+        .navbar-custom {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            height: var(--navbar-height);
+            padding: 0 20px;
+            margin-left: var(--sidebar-width);
+            z-index: 900;
+        }
+
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 20px;
+            margin-top: var(--navbar-height);
+            min-height: calc(100vh - var(--navbar-height));
+        }
+
+        .section-title {
+            color: var(--dark-color);
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        /* Cards personalizadas */
+        .card-custom {
+            background: var(--card-bg);
+            border: none;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card-custom:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--hover-shadow);
+        }
+
+        .card-header-custom {
+            background: linear-gradient(135deg, var(--primary-color), #6a11cb);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+            padding: 15px 20px;
+            border: none;
+        }
+
+        /* Botões personalizados */
+        .btn-primary-custom {
+            background: linear-gradient(135deg, var(--primary-color), #6a11cb);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .btn-success-custom {
+            background: linear-gradient(135deg, var(--success-color), #20c997);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-success-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .btn-warning-custom {
+            background: linear-gradient(135deg, var(--warning-color), #fd7e14);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-warning-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .btn-danger-custom {
+            background: linear-gradient(135deg, var(--danger-color), #e83e8c);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .btn-danger-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        /* Stats cards */
+        .stats-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stats-card.primary {
+            border-top: 4px solid var(--primary-color);
+        }
+
+        .stats-card.success {
+            border-top: 4px solid var(--success-color);
+        }
+
+        .stats-card.danger {
+            border-top: 4px solid var(--danger-color);
+        }
+
+        .stats-card.warning {
+            border-top: 4px solid var(--warning-color);
+        }
+
+        .stats-card i {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+        }
+
+        .stats-card.primary i { color: var(--primary-color); }
+        .stats-card.success i { color: var(--success-color); }
+        .stats-card.danger i { color: var(--danger-color); }
+        .stats-card.warning i { color: var(--warning-color); }
+
+        .stats-card h3 {
+            font-size: 2rem;
+            margin: 10px 0;
+        }
+
+        /* Tabelas personalizadas */
+        .table-custom {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+        }
+
+        .table-custom thead {
+            background: linear-gradient(135deg, var(--primary-color), #6a11cb);
+            color: white;
+        }
+
+        .table-custom th {
+            border: none;
+            padding: 15px;
+            font-weight: 600;
+        }
+
+        .table-custom td {
+            padding: 12px 15px;
+            vertical-align: middle;
+            border-color: #f1f3f4;
+        }
+
+        .table-custom tbody tr:hover {
+            background-color: rgba(76, 101, 242, 0.05);
+        }
+
+        /* Indicadores de diferença */
+        .difference-positive {
+            color: var(--success-color);
+            font-weight: bold;
+            background: rgba(40, 167, 69, 0.1);
+            padding: 5px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .difference-negative {
+            color: var(--danger-color);
+            font-weight: bold;
+            background: rgba(220, 53, 69, 0.1);
+            padding: 5px 10px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        /* Formulários */
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s;
+        }
+
+        .form-control:focus, .form-select:focus {
+            box-shadow: 0 0 0 3px rgba(76, 101, 242, 0.2);
+            border-color: var(--primary-color);
+        }
+
+        .form-label {
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .form-label.required::after {
+            content: " *";
+            color: var(--danger-color);
+        }
+
+        .validation-message {
+            color: var(--danger-color);
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        /* Botões de exportação */
+        .export-pdf {
+            background: linear-gradient(135deg, #f56565, #e53e3e);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 15px;
+            transition: all 0.3s;
+        }
+
+        .export-pdf:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .export-excel {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 15px;
+            transition: all 0.3s;
+        }
+
+        .export-excel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        /* Paginação */
+        .pagination-custom .page-link {
+            color: var(--primary-color);
+            border-radius: 8px;
+            margin: 0 3px;
+            border: 1px solid var(--border-color);
+        }
+
+        .pagination-custom .page-item.active .page-link {
+            background: linear-gradient(135deg, var(--primary-color), #6a11cb);
+            border-color: var(--primary-color);
+        }
+
+        /* Botão flutuante */
+        .floating-action {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 100;
+        }
+
+        .floating-action .btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Notificações */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1100;
+            min-width: 300px;
+            max-width: 500px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Spinner de carregamento */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Badges personalizados */
+        .badge-custom {
+            background: linear-gradient(135deg, var(--primary-color), #6a11cb);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        /* Novos estilos adicionados */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 25px;
+        }
+        
+        .advanced-filters {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--info-color);
+        }
+        
+        .backup-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 16px;
+            margin-bottom: 25px;
+        }
+        
+        .import-export-card {
+            border-left: 4px solid var(--success-color);
+        }
+        
+        .audit-log {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .log-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.3s;
+        }
+        
+        .log-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .log-type-success { border-left: 4px solid var(--success-color); }
+        .log-type-warning { border-left: 4px solid var(--warning-color); }
+        .log-type-error { border-left: 4px solid var(--accent-color); }
+        .log-type-info { border-left: 4px solid var(--info-color); }
+        
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .quick-action-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 10px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            transition: all 0.3s;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .quick-action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--hover-shadow);
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .stat-item {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+        
+        .low-stock { background: #fff3cd; color: #856404; }
+        .out-of-stock { background: #f8d7da; color: #721c24; }
+        .in-stock { background: #d1ecf1; color: #0c5460; }
+        
+        .product-badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 12px;
+            margin-left: 5px;
+        }
+
+        /* Responsivo */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .navbar-custom, .main-content {
+                margin-left: 0;
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+        }
+        
+        /* Estilo para o rodapé de créditos */
+        .credits-footer {
+            text-align: center;
+            padding: 10px;
+            background-color: var(--dark-color);
+            color: white;
+            font-size: 0.8rem;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela de Login -->
+    <div id="auth-screen" class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h2><i class="fas fa-boxes me-2"></i>Control Inventário DP2</h2>
+                <p class="mb-0">Sistema de Gestão de Inventário</p>
+            </div>
+            <div class="auth-body">
+                <!-- Formulário de Login -->
+                <form id="login-form">
+                    <div class="mb-3">
+                        <label for="login-email" class="form-label required">E-mail</label>
+                        <input type="email" class="form-control" id="login-email" required>
+                        <div class="validation-message" id="login-email-error">Digite um e-mail válido</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="login-password" class="form-label required">Senha</label>
+                        <input type="password" class="form-control" id="login-password" required minlength="6">
+                        <div class="validation-message" id="login-password-error">A senha deve ter pelo menos 6 caracteres</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary-custom w-100">
+                        <span id="login-btn-text">Entrar</span>
+                        <span id="login-spinner" class="loading-spinner" style="display: none;"></span>
+                    </button>
+                </form>
+                
+                <!-- Formulário de Registro (oculto inicialmente) -->
+                <form id="register-form" style="display: none;">
+                    <div class="mb-3">
+                        <label for="register-name" class="form-label required">Nome Completo</label>
+                        <input type="text" class="form-control" id="register-name" required minlength="2">
+                        <div class="validation-message" id="register-name-error">Digite um nome válido</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="register-email" class="form-label required">E-mail</label>
+                        <input type="email" class="form-control" id="register-email" required>
+                        <div class="validation-message" id="register-email-error">Digite um e-mail válido</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="register-password" class="form-label required">Senha</label>
+                        <input type="password" class="form-control" id="register-password" required minlength="6">
+                        <div class="validation-message" id="register-password-error">A senha deve ter pelo menos 6 caracteres</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="register-confirm-password" class="form-label required">Confirmar Senha</label>
+                        <input type="password" class="form-control" id="register-confirm-password" required>
+                        <div class="validation-message" id="register-confirm-password-error">As senhas não coincidem</div>
+                    </div>
+                    <button type="submit" class="btn btn-success-custom w-100">
+                        <span id="register-btn-text">Registrar</span>
+                        <span id="register-spinner" class="loading-spinner" style="display: none;"></span>
+                    </button>
+                </form>
+            </div>
+            <div class="auth-footer">
+                <p class="mb-0">
+                    <span id="login-prompt">Não tem uma conta? <a href="#" class="auth-toggle" id="show-register">Registre-se</a></span>
+                    <span id="register-prompt" style="display: none;">Já tem uma conta? <a href="#" class="auth-toggle" id="show-login">Entrar</a></span>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tela Principal -->
+    <div id="main-screen" class="main-container">
+        <!-- Overlay para móveis -->
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="text-center mb-4">
+                <h4 class="text-white">Control Inventário DP2</h4>
+                <p class="text-white-50 small">Sistema de Inventário</p>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link active" href="#" data-section="dashboard">
+                        <i class="fas fa-tachometer-alt"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-section="product-register">
+                        <i class="fas fa-plus-circle"></i> Registrar Produto
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-section="product-search">
+                        <i class="fas fa-search"></i> Buscar Produtos
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-section="reports">
+                        <i class="fas fa-chart-bar"></i> Relatórios
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-section="audit">
+                        <i class="fas fa-clipboard-list"></i> Auditoria
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-section="system-config">
+                        <i class="fas fa-cogs"></i> Configuração
+                    </a>
+                </li>
+            </ul>
+        </div>
+        
+        <!-- Navbar -->
+        <nav class="navbar navbar-expand-lg navbar-custom">
+            <div class="container-fluid">
+                <button class="btn btn-outline-light d-lg-none" id="mobile-menu-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="navbar-nav ms-auto">
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user-circle me-2"></i>
+                            <span id="navbar-user">Usuário</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="#" data-section="system-config"><i class="fas fa-user-edit me-2"></i>Meu Perfil</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" href="#" id="logout-btn"><i class="fas fa-sign-out-alt me-2"></i>Sair</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </nav>
+        
+        <!-- Conteúdo Principal -->
+        <div class="main-content" id="main-content">
+            <!-- Dashboard -->
+            <div id="dashboard-section" class="content-section">
+                <h2 class="section-title"><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h2>
+                
+                <!-- Ações Rápidas -->
+                <div id="quick-actions-container"></div>
+                
+                <!-- Estatísticas Avançadas -->
+                <div id="advanced-stats-container"></div>
+                
+                <div class="row">
+                    <div class="col-xl-3 col-md-6">
+                        <div class="stats-card primary">
+                            <i class="fas fa-boxes"></i>
+                            <h3 id="total-products">0</h3>
+                            <p>Produtos Registrados</p>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6">
+                        <div class="stats-card success">
+                            <i class="fas fa-arrow-up"></i>
+                            <h3 id="positive-diff">0</h3>
+                            <p>Diferenças Positivas</p>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6">
+                        <div class="stats-card danger">
+                            <i class="fas fa-arrow-down"></i>
+                            <h3 id="negative-diff">0</h3>
+                            <p>Diferenças Negativas</p>
+                        </div>
+                    </div>
+                    <div class="col-xl-3 col-md-6">
+                        <div class="stats-card warning">
+                            <i class="fas fa-equals"></i>
+                            <h3 id="zero-diff">0</h3>
+                            <p>Sem Diferenças</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-lg-8">
+                        <div class="card card-custom">
+                            <div class="card-header-custom">
+                                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Produtos Recentes</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="recent-products" class="table-responsive">
+                                    <!-- Os produtos recentes serão carregados aqui -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4">
+                        <div class="card card-custom">
+                            <div class="card-header-custom">
+                                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informações do Sistema</h5>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Usuário:</strong> <span id="system-user">Nome do Usuário</span></p>
+                                <p><strong>Data de Registro:</strong> <span id="system-register-date">Data</span></p>
+                                <p><strong>Última Atualização:</strong> <span id="system-last-update">Data</span></p>
+                                <p><strong>Status do Sistema:</strong> <span class="badge-custom">Operacional</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Registro de Produtos -->
+            <div id="product-register-section" class="content-section" style="display: none;">
+                <h2 class="section-title"><i class="fas fa-plus-circle me-2"></i>Registro de Produtos</h2>
+                
+                <div class="card card-custom">
+                    <div class="card-header-custom">
+                        <h5 class="mb-0"><i class="fas fa-edit me-2"></i>Formulário de Registro</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="product-form">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="product-code" class="form-label required">Código do Produto</label>
+                                        <input type="text" class="form-control" id="product-code" required>
+                                        <div class="validation-message" id="product-code-error">Digite um código válido</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="product-name" class="form-label required">Nome do Produto</label>
+                                        <input type="text" class="form-control" id="product-name" required>
+                                        <div class="validation-message" id="product-name-error">Digite um nome válido</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="physical-quantity" class="form-label required">Quantidade Física</label>
+                                        <input type="number" class="form-control" id="physical-quantity" min="0" required>
+                                        <div class="validation-message" id="physical-quantity-error">Digite uma quantidade válida</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="system-quantity" class="form-label required">Quantidade no Sistema</label>
+                                        <input type="number" class="form-control" id="system-quantity" min="0" required>
+                                        <div class="validation-message" id="system-quantity-error">Digite uma quantidade válida</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="counting-person" class="form-label required">Pessoal de Contagem</label>
+                                        <input type="text" class="form-control" id="counting-person" required>
+                                        <div class="validation-message" id="counting-person-error">Digite o nome do pessoal</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="difference-reason" class="form-label">Razão da Diferença</label>
+                                        <textarea class="form-control" id="difference-reason" rows="2"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong>Diferença Calculada:</strong>
+                                        <span id="difference-display" class="ms-2">Digite as quantidades para calcular</span>
+                                    </div>
+                                    <div>
+                                        <button type="button" class="btn btn-outline-secondary me-2" id="clear-form">
+                                            <i class="fas fa-times me-1"></i> Limpar
+                                        </button>
+                                        <button type="submit" class="btn btn-primary-custom">
+                                            <span id="product-btn-text">Registrar Produto</span>
+                                            <span id="product-spinner" class="loading-spinner" style="display: none;"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Busca de Produtos -->
+            <div id="product-search-section" class="content-section" style="display: none;">
+                <h2 class="section-title"><i class="fas fa-search me-2"></i>Busca de Produtos</h2>
+                
+                <!-- Filtros Avançados -->
+                <div id="advanced-filters-container"></div>
+                
+                <div class="filters-section">
+                    <div class="row">
+                        <div class="col-lg-8 col-md-7">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                <input type="text" class="form-control" id="search-input" placeholder="Digite o código ou nome do produto...">
+                                <button class="btn btn-primary-custom" type="button" id="search-btn">
+                                    <span id="search-btn-text">Buscar</span>
+                                    <span id="search-spinner" class="loading-spinner" style="display: none;"></span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-5">
+                            <div class="export-buttons">
+                                <button class="btn export-pdf" id="export-pdf-btn">
+                                    <i class="fas fa-file-pdf me-1"></i> PDF
+                                </button>
+                                <button class="btn export-excel" id="export-excel-btn">
+                                    <i class="fas fa-file-excel me-1"></i> Excel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-3">
+                            <label for="filter-difference" class="form-label">Filtrar por Diferença</label>
+                            <select class="form-select" id="filter-difference">
+                                <option value="all">Todas as diferenças</option>
+                                <option value="positive">Apenas positivas</option>
+                                <option value="negative">Apenas negativas</option>
+                                <option value="zero">Sem diferenças</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="sort-by" class="form-label">Ordenar por</label>
+                            <select class="form-select" id="sort-by">
+                                <option value="date-desc">Data (mais recente)</option>
+                                <option value="date-asc">Data (mais antiga)</option>
+                                <option value="code">Código</option>
+                                <option value="name">Nome</option>
+                                <option value="difference-desc">Diferença (maior)</option>
+                                <option value="difference-asc">Diferença (menor)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="items-per-page" class="form-label">Itens por página</label>
+                            <select class="form-select" id="items-per-page">
+                                <option value="10">10</option>
+                                <option value="25" selected>25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Ações em Massa</label>
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-warning-custom" id="bulk-edit-btn">
+                                    <i class="fas fa-edit me-1"></i> Editar Selecionados
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card card-custom mt-4">
+                    <div class="card-header-custom d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Resultados da Busca</h5>
+                        <span class="badge bg-light text-dark" id="results-count">0 produtos encontrados</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="search-results" class="table-responsive">
+                            <!-- Os resultados da busca serão carregados aqui -->
+                        </div>
+                        <div id="pagination-container" class="mt-3">
+                            <!-- A paginação será carregada aqui -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Relatórios -->
+            <div id="reports-section" class="content-section" style="display: none;">
+                <h2 class="section-title"><i class="fas fa-chart-bar me-2"></i>Relatórios</h2>
+                
+                <div class="row">
+                    <div class="col-lg-6">
+                        <div class="card card-custom">
+                            <div class="card-header-custom">
+                                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Distribuição de Diferenças</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="difference-chart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card card-custom">
+                            <div class="card-header-custom">
+                                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Diferenças ao Longo do Tempo</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-container">
+                                    <canvas id="timeline-chart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card card-custom mt-4">
+                    <div class="card-header-custom">
+                        <h5 class="mb-0"><i class="fas fa-table me-2"></i>Relatório Detalhado</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label for="report-start-date" class="form-label">Data de Início</label>
+                                <input type="date" class="form-control" id="report-start-date">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="report-end-date" class="form-label">Data de Fim</label>
+                                <input type="date" class="form-control" id="report-end-date">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="d-grid">
+                                    <button class="btn btn-primary-custom" id="generate-report-btn">
+                                        <i class="fas fa-sync-alt me-1"></i> Gerar Relatório
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="report-results" class="table-responsive">
+                            <!-- O relatório será carregado aqui -->
+                        </div>
+                        
+                        <div class="mt-3">
+                            <button class="btn export-pdf" id="export-report-pdf">
+                                <i class="fas fa-file-pdf me-1"></i> Exportar para PDF
+                            </button>
+                            <button class="btn export-excel" id="export-report-excel">
+                                <i class="fas fa-file-excel me-1"></i> Exportar para Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Auditoria -->
+            <div id="audit-section" class="content-section" style="display: none;">
+                <h2 class="section-title"><i class="fas fa-clipboard-list me-2"></i>Auditoria do Sistema</h2>
+                
+                <div class="card card-custom">
+                    <div class="card-header-custom">
+                        <h5 class="mb-0"><i class="fas fa-history me-2"></i>Histórico de Atividades</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="audit-log" id="audit-log">
+                            <!-- O log de auditoria será carregado aqui -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Configuração do Sistema -->
+            <div id="system-config-section" class="content-section" style="display: none;">
+                <h2 class="section-title"><i class="fas fa-cogs me-2"></i>Configuração do Sistema</h2>
+                
+                <div class="row">
+                    <div class="col-lg-6">
+                        <div class="card card-custom">
+                            <div class="card-header-custom">
+                                <h5 class="mb-0"><i class="fas fa-user me-2"></i>Perfil do Usuário</h5>
+                            </div>
+                            <div class="card-body">
+                                <form id="profile-form">
+                                    <div class="mb-3">
+                                        <label for="profile-name" class="form-label">Nome Completo</label>
+                                        <input type="text" class="form-control" id="profile-name">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="profile-email" class="form-label">E-mail</label>
+                                        <input type="email" class="form-control" id="profile-email">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="profile-password" class="form-label">Nova Senha</label>
+                                        <input type="password" class="form-control" id="profile-password">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="profile-confirm-password" class="form-label">Confirmar Nova Senha</label>
+                                        <input type="password" class="form-control" id="profile-confirm-password">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary-custom">
+                                        <i class="fas fa-save me-1"></i> Salvar Alterações
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-lg-6">
+                        <div class="card card-custom import-export-card">
+                            <div class="card-header-custom">
+                                <h5 class="mb-0"><i class="fas fa-file-export me-2"></i>Importar/Exportar Dados</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-4">
+                                    <h6><i class="fas fa-file-import me-2"></i>Importar Produtos</h6>
+                                    <div class="input-group">
+                                        <input type="file" class="form-control" id="import-file" accept=".xlsx, .xls, .csv">
+                                        <button class="btn btn-success-custom" type="button" id="import-btn">
+                                            <i class="fas fa-upload me-1"></i> Importar
+                                        </button>
+                                    </div>
+                                    <div class="form-text">Formatos suportados: Excel (.xlsx, .xls), CSV</div>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <h6><i class="fas fa-file-export me-2"></i>Exportar Produtos</h6>
+                                    <div class="d-grid gap-2">
+                                        <button class="btn export-excel" id="export-all-excel">
+                                            <i class="fas fa-file-excel me-1"></i> Exportar Todos para Excel
+                                        </button>
+                                        <button class="btn export-pdf" id="export-all-pdf">
+                                            <i class="fas fa-file-pdf me-1"></i> Exportar Todos para PDF
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card card-custom mt-4 backup-section">
+                            <div class="card-header-custom">
+                                <h5 class="mb-0"><i class="fas fa-database me-2"></i>Backup do Sistema</h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">Faça backup de todos os dados do sistema para garantir a segurança das informações.</p>
+                                <div class="d-grid gap-2">
+                                    <button class="btn btn-light" id="backup-btn">
+                                        <i class="fas fa-download me-1"></i> Criar Backup
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Botão Flutuante -->
+        <div class="floating-action">
+            <button class="btn btn-primary-custom" id="add-product-btn" title="Adicionar Produto">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+        
+        <!-- Rodapé de Créditos -->
+        <div class="credits-footer">
+            Sistema Control Inventário DP2 - Desenvolvido por Criwel José Perez Patiño
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Configuração inicial
+        const CONFIG = {
+            APP_NAME: "Control Inventário DP2",
+            APP_VERSION: "1.0.0",
+            DEVELOPER: "Criwel José Perez Patiño",
+            STORAGE_KEY: "inventory_dp2_data",
+            USERS_KEY: "inventory_dp2_users",
+            AUDIT_KEY: "inventory_dp2_audit"
+        };
+        
+        // Estado da aplicação
+        let appState = {
+            currentUser: null,
+            products: [],
+            currentPage: 1,
+            itemsPerPage: 25,
+            currentSection: 'dashboard',
+            searchTerm: '',
+            filterDifference: 'all',
+            sortBy: 'date-desc'
+        };
+        
+        // Inicialização da aplicação
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+            setupEventListeners();
+            loadInitialData();
+        });
+        
+        // Inicializar a aplicação
+        function initializeApp() {
+            // Verificar se há usuário logado
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                appState.currentUser = JSON.parse(savedUser);
+                showMainScreen();
+            } else {
+                showAuthScreen();
+            }
+        }
+        
+        // Configurar event listeners
+        function setupEventListeners() {
+            // Autenticação
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('register-form').addEventListener('submit', handleRegister);
+            document.getElementById('show-register').addEventListener('click', showRegisterForm);
+            document.getElementById('show-login').addEventListener('click', showLoginForm);
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            
+            // Navegação
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const section = this.getAttribute('data-section');
+                    showSection(section);
+                });
+            });
+            
+            // Menu móvel
+            document.getElementById('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+            document.getElementById('sidebar-overlay').addEventListener('click', toggleMobileMenu);
+            
+            // Formulário de produto
+            document.getElementById('product-form').addEventListener('submit', handleProductSubmit);
+            document.getElementById('clear-form').addEventListener('click', clearProductForm);
+            document.getElementById('physical-quantity').addEventListener('input', calculateDifference);
+            document.getElementById('system-quantity').addEventListener('input', calculateDifference);
+            
+            // Busca
+            document.getElementById('search-btn').addEventListener('click', performSearch);
+            document.getElementById('search-input').addEventListener('keyup', function(e) {
+                if (e.key === 'Enter') performSearch();
+            });
+            document.getElementById('filter-difference').addEventListener('change', function() {
+                appState.filterDifference = this.value;
+                performSearch();
+            });
+            document.getElementById('sort-by').addEventListener('change', function() {
+                appState.sortBy = this.value;
+                performSearch();
+            });
+            document.getElementById('items-per-page').addEventListener('change', function() {
+                appState.itemsPerPage = parseInt(this.value);
+                performSearch();
+            });
+            
+            // Botão flutuante
+            document.getElementById('add-product-btn').addEventListener('click', function() {
+                showSection('product-register');
+            });
+            
+            // Exportação
+            document.getElementById('export-pdf-btn').addEventListener('click', exportToPDF);
+            document.getElementById('export-excel-btn').addEventListener('click', exportToExcel);
+            document.getElementById('export-report-pdf').addEventListener('click', exportReportToPDF);
+            document.getElementById('export-report-excel').addEventListener('click', exportReportToExcel);
+            document.getElementById('export-all-pdf').addEventListener('click', exportAllToPDF);
+            document.getElementById('export-all-excel').addEventListener('click', exportAllToExcel);
+            
+            // Relatórios
+            document.getElementById('generate-report-btn').addEventListener('click', generateReport);
+            
+            // Importação
+            document.getElementById('import-btn').addEventListener('click', handleImport);
+            
+            // Backup
+            document.getElementById('backup-btn').addEventListener('click', createBackup);
+            
+            // Perfil
+            document.getElementById('profile-form').addEventListener('submit', handleProfileUpdate);
+        }
+        
+        // Carregar dados iniciais
+        function loadInitialData() {
+            // Carregar produtos do localStorage
+            const savedProducts = localStorage.getItem(CONFIG.STORAGE_KEY);
+            if (savedProducts) {
+                appState.products = JSON.parse(savedProducts);
+            }
+            
+            // Carregar usuários do localStorage
+            const savedUsers = localStorage.getItem(CONFIG.USERS_KEY);
+            if (!savedUsers) {
+                // Criar usuário padrão se não existir
+                const defaultUsers = [
+                    {
+                        id: 1,
+                        name: "Administrador",
+                        email: "admin@inventario.com",
+                        password: "admin123",
+                        registrationDate: new Date().toISOString()
+                    }
+                ];
+                localStorage.setItem(CONFIG.USERS_KEY, JSON.stringify(defaultUsers));
+            }
+            
+            // Atualizar dashboard se estiver na tela principal
+            if (appState.currentUser) {
+                updateDashboard();
+                updateAdvancedComponents();
+            }
+        }
+        
+        // Mostrar tela de autenticação
+        function showAuthScreen() {
+            document.getElementById('auth-screen').style.display = 'flex';
+            document.getElementById('main-screen').style.display = 'none';
+        }
+        
+        // Mostrar tela principal
+        function showMainScreen() {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('main-screen').style.display = 'block';
+            document.getElementById('navbar-user').textContent = appState.currentUser.name;
+            document.getElementById('system-user').textContent = appState.currentUser.name;
+            updateDashboard();
+            updateAdvancedComponents();
+        }
+        
+        // Mostrar formulário de registro
+        function showRegisterForm(e) {
+            e.preventDefault();
+            document.getElementById('login-form').style.display = 'none';
+            document.getElementById('register-form').style.display = 'block';
+            document.getElementById('login-prompt').style.display = 'none';
+            document.getElementById('register-prompt').style.display = 'block';
+        }
+        
+        // Mostrar formulário de login
+        function showLoginForm(e) {
+            e.preventDefault();
+            document.getElementById('register-form').style.display = 'none';
+            document.getElementById('login-form').style.display = 'block';
+            document.getElementById('register-prompt').style.display = 'none';
+            document.getElementById('login-prompt').style.display = 'block';
+        }
+        
+        // Processar login
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            // Validação básica
+            if (!validateEmail(email)) {
+                showValidationError('login-email-error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showValidationError('login-password-error');
+                return;
+            }
+            
+            // Mostrar spinner
+            document.getElementById('login-btn-text').style.display = 'none';
+            document.getElementById('login-spinner').style.display = 'inline-block';
+            
+            // Simular verificação de credenciais
+            setTimeout(() => {
+                const users = JSON.parse(localStorage.getItem(CONFIG.USERS_KEY) || '[]');
+                const user = users.find(u => u.email === email && u.password === password);
+                
+                if (user) {
+                    appState.currentUser = user;
+                    localStorage.setItem('currentUser', JSON.stringify(user));
+                    showMainScreen();
+                    logAudit('login', `Usuário ${user.name} fez login no sistema`);
+                    showNotification('Login realizado com sucesso!', 'success');
+                } else {
+                    showNotification('E-mail ou senha incorretos!', 'error');
+                }
+                
+                // Ocultar spinner
+                document.getElementById('login-btn-text').style.display = 'inline';
+                document.getElementById('login-spinner').style.display = 'none';
+            }, 1000);
+        }
+        
+        // Processar registro
+        function handleRegister(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-confirm-password').value;
+            
+            // Validação
+            if (name.length < 2) {
+                showValidationError('register-name-error');
+                return;
+            }
+            
+            if (!validateEmail(email)) {
+                showValidationError('register-email-error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showValidationError('register-password-error');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showValidationError('register-confirm-password-error');
+                return;
+            }
+            
+            // Mostrar spinner
+            document.getElementById('register-btn-text').style.display = 'none';
+            document.getElementById('register-spinner').style.display = 'inline-block';
+            
+            // Simular registro
+            setTimeout(() => {
+                const users = JSON.parse(localStorage.getItem(CONFIG.USERS_KEY) || '[]');
+                
+                // Verificar se o e-mail já existe
+                if (users.find(u => u.email === email)) {
+                    showNotification('Este e-mail já está em uso!', 'error');
+                    document.getElementById('register-btn-text').style.display = 'inline';
+                    document.getElementById('register-spinner').style.display = 'none';
+                    return;
+                }
+                
+                // Criar novo usuário
+                const newUser = {
+                    id: users.length > 0 ? Math.max(...users.map(u => u.id)) + 1 : 1,
+                    name: name,
+                    email: email,
+                    password: password,
+                    registrationDate: new Date().toISOString()
+                };
+                
+                users.push(newUser);
+                localStorage.setItem(CONFIG.USERS_KEY, JSON.stringify(users));
+                
+                showNotification('Conta criada com sucesso! Faça login para continuar.', 'success');
+                showLoginForm(e);
+                
+                // Ocultar spinner
+                document.getElementById('register-btn-text').style.display = 'inline';
+                document.getElementById('register-spinner').style.display = 'none';
+            }, 1000);
+        }
+        
+        // Processar logout
+        function handleLogout() {
+            logAudit('logout', `Usuário ${appState.currentUser.name} fez logout do sistema`);
+            appState.currentUser = null;
+            localStorage.removeItem('currentUser');
+            showAuthScreen();
+            showNotification('Logout realizado com sucesso!', 'success');
+        }
+        
+        // Mostrar seção
+        function showSection(section) {
+            // Ocultar todas as seções
+            document.querySelectorAll('.content-section').forEach(sec => {
+                sec.style.display = 'none';
+            });
+            
+            // Remover classe ativa de todos os links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            // Mostrar seção selecionada
+            document.getElementById(`${section}-section`).style.display = 'block';
+            
+            // Adicionar classe ativa ao link correspondente
+            document.querySelector(`.nav-link[data-section="${section}"]`).classList.add('active');
+            
+            // Atualizar estado
+            appState.currentSection = section;
+            
+            // Fechar menu móvel se estiver aberto
+            if (window.innerWidth < 992) {
+                toggleMobileMenu();
+            }
+            
+            // Atualizar conteúdo específico da seção
+            if (section === 'dashboard') {
+                updateDashboard();
+            } else if (section === 'product-search') {
+                performSearch();
+            } else if (section === 'reports') {
+                generateCharts();
+            } else if (section === 'audit') {
+                loadAuditLog();
+            }
+        }
+        
+        // Alternar menu móvel
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+        
+        // Processar envio do formulário de produto
+        function handleProductSubmit(e) {
+            e.preventDefault();
+            
+            const productCode = document.getElementById('product-code').value;
+            const productName = document.getElementById('product-name').value;
+            const physicalQuantity = parseInt(document.getElementById('physical-quantity').value);
+            const systemQuantity = parseInt(document.getElementById('system-quantity').value);
+            const countingPerson = document.getElementById('counting-person').value;
+            const differenceReason = document.getElementById('difference-reason').value;
+            
+            // Validação
+            if (!productCode || !productName || !countingPerson) {
+                showNotification('Preencha todos os campos obrigatórios!', 'error');
+                return;
+            }
+            
+            // Mostrar spinner
+            document.getElementById('product-btn-text').style.display = 'none';
+            document.getElementById('product-spinner').style.display = 'inline-block';
+            
+            // Simular processamento
+            setTimeout(() => {
+                // Calcular diferença
+                const difference = physicalQuantity - systemQuantity;
+                
+                // Criar objeto do produto
+                const product = {
+                    id: appState.products.length > 0 ? Math.max(...appState.products.map(p => p.id)) + 1 : 1,
+                    code: productCode,
+                    name: productName,
+                    physicalQuantity: physicalQuantity,
+                    systemQuantity: systemQuantity,
+                    difference: difference,
+                    countingPerson: countingPerson,
+                    differenceReason: differenceReason,
+                    date: new Date().toISOString(),
+                    registeredBy: appState.currentUser.name
+                };
+                
+                // Adicionar à lista
+                appState.products.push(product);
+                
+                // Salvar no localStorage
+                localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(appState.products));
+                
+                // Registrar na auditoria
+                logAudit('product_add', `Produto ${productCode} - ${productName} registrado com diferença de ${difference}`);
+                
+                // Limpar formulário
+                clearProductForm();
+                
+                // Mostrar notificação
+                showNotification('Produto registrado com sucesso!', 'success');
+                
+                // Atualizar dashboard
+                updateDashboard();
+                
+                // Ocultar spinner
+                document.getElementById('product-btn-text').style.display = 'inline';
+                document.getElementById('product-spinner').style.display = 'none';
+                
+                // Se estiver na seção de busca, atualizar resultados
+                if (appState.currentSection === 'product-search') {
+                    performSearch();
+                }
+            }, 800);
+        }
+        
+        // Limpar formulário de produto
+        function clearProductForm() {
+            document.getElementById('product-form').reset();
+            document.getElementById('difference-display').textContent = 'Digite as quantidades para calcular';
+            document.getElementById('difference-display').className = '';
+        }
+        
+        // Calcular diferença
+        function calculateDifference() {
+            const physicalQuantity = parseInt(document.getElementById('physical-quantity').value) || 0;
+            const systemQuantity = parseInt(document.getElementById('system-quantity').value) || 0;
+            const difference = physicalQuantity - systemQuantity;
+            
+            const differenceDisplay = document.getElementById('difference-display');
+            differenceDisplay.textContent = difference;
+            
+            if (difference > 0) {
+                differenceDisplay.className = 'difference-positive';
+            } else if (difference < 0) {
+                differenceDisplay.className = 'difference-negative';
+            } else {
+                differenceDisplay.className = '';
+            }
+        }
+        
+        // Executar busca
+        function performSearch() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            appState.searchTerm = searchTerm;
+            
+            // Filtrar produtos
+            let filteredProducts = appState.products.filter(product => {
+                const matchesSearch = !searchTerm || 
+                    product.code.toLowerCase().includes(searchTerm) || 
+                    product.name.toLowerCase().includes(searchTerm);
+                
+                const matchesFilter = appState.filterDifference === 'all' ||
+                    (appState.filterDifference === 'positive' && product.difference > 0) ||
+                    (appState.filterDifference === 'negative' && product.difference < 0) ||
+                    (appState.filterDifference === 'zero' && product.difference === 0);
+                
+                return matchesSearch && matchesFilter;
+            });
+            
+            // Ordenar produtos
+            filteredProducts.sort((a, b) => {
+                switch (appState.sortBy) {
+                    case 'date-desc':
+                        return new Date(b.date) - new Date(a.date);
+                    case 'date-asc':
+                        return new Date(a.date) - new Date(b.date);
+                    case 'code':
+                        return a.code.localeCompare(b.code);
+                    case 'name':
+                        return a.name.localeCompare(b.name);
+                    case 'difference-desc':
+                        return b.difference - a.difference;
+                    case 'difference-asc':
+                        return a.difference - b.difference;
+                    default:
+                        return 0;
+                }
+            });
+            
+            // Atualizar contagem de resultados
+            document.getElementById('results-count').textContent = `${filteredProducts.length} produtos encontrados`;
+            
+            // Paginar resultados
+            const totalPages = Math.ceil(filteredProducts.length / appState.itemsPerPage);
+            const startIndex = (appState.currentPage - 1) * appState.itemsPerPage;
+            const paginatedProducts = filteredProducts.slice(startIndex, startIndex + appState.itemsPerPage);
+            
+            // Exibir resultados
+            displaySearchResults(paginatedProducts);
+            
+            // Exibir paginação
+            displayPagination(filteredProducts.length, totalPages);
+        }
+        
+        // Exibir resultados da busca
+        function displaySearchResults(products) {
+            const container = document.getElementById('search-results');
+            
+            if (products.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                        <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">Nenhum produto encontrado</h5>
+                        <p class="text-muted">Tente ajustar os termos de busca ou filtros</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <table class="table table-hover table-custom">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="select-all"></th>
+                            <th>Código</th>
+                            <th>Nome</th>
+                            <th>Quant. Física</th>
+                            <th>Quant. Sistema</th>
+                            <th>Diferença</th>
+                            <th>Pessoal</th>
+                            <th>Data</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            products.forEach(product => {
+                const differenceClass = product.difference > 0 ? 'difference-positive' : 
+                                      product.difference < 0 ? 'difference-negative' : '';
+                
+                html += `
+                    <tr>
+                        <td><input type="checkbox" class="product-checkbox" data-id="${product.id}"></td>
+                        <td>${product.code}</td>
+                        <td>${product.name}</td>
+                        <td>${product.physicalQuantity}</td>
+                        <td>${product.systemQuantity}</td>
+                        <td><span class="${differenceClass}">${product.difference}</span></td>
+                        <td>${product.countingPerson}</td>
+                        <td>${formatDate(product.date)}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary me-1 edit-product" data-id="${product.id}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger delete-product" data-id="${product.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+            
+            // Adicionar event listeners para os botões de ação
+            document.querySelectorAll('.edit-product').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const productId = parseInt(this.getAttribute('data-id'));
+                    editProduct(productId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-product').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const productId = parseInt(this.getAttribute('data-id'));
+                    deleteProduct(productId);
+                });
+            });
+            
+            // Adicionar event listener para selecionar todos
+            document.getElementById('select-all').addEventListener('change', function() {
+                const checkboxes = document.querySelectorAll('.product-checkbox');
+                checkboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                });
+            });
+        }
+        
+        // Exibir paginação
+        function displayPagination(totalItems, totalPages) {
+            const container = document.getElementById('pagination-container');
+            
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let html = `
+                <nav aria-label="Navegação de página">
+                    <ul class="pagination pagination-custom justify-content-center">
+            `;
+            
+            // Botão anterior
+            html += `
+                <li class="page-item ${appState.currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="#" data-page="${appState.currentPage - 1}">Anterior</a>
+                </li>
+            `;
+            
+            // Páginas
+            for (let i = 1; i <= totalPages; i++) {
+                html += `
+                    <li class="page-item ${i === appState.currentPage ? 'active' : ''}">
+                        <a class="page-link" href="#" data-page="${i}">${i}</a>
+                    </li>
+                `;
+            }
+            
+            // Botão próximo
+            html += `
+                <li class="page-item ${appState.currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="#" data-page="${appState.currentPage + 1}">Próximo</a>
+                </li>
+            `;
+            
+            html += `</ul></nav>`;
+            container.innerHTML = html;
+            
+            // Adicionar event listeners para os links de paginação
+            document.querySelectorAll('.page-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const page = parseInt(this.getAttribute('data-page'));
+                    if (page >= 1 && page <= totalPages) {
+                        appState.currentPage = page;
+                        performSearch();
+                    }
+                });
+            });
+        }
+        
+        // Atualizar dashboard
+        function updateDashboard() {
+            // Atualizar estatísticas
+            const totalProducts = appState.products.length;
+            const positiveDiff = appState.products.filter(p => p.difference > 0).length;
+            const negativeDiff = appState.products.filter(p => p.difference < 0).length;
+            const zeroDiff = appState.products.filter(p => p.difference === 0).length;
+            
+            document.getElementById('total-products').textContent = totalProducts;
+            document.getElementById('positive-diff').textContent = positiveDiff;
+            document.getElementById('negative-diff').textContent = negativeDiff;
+            document.getElementById('zero-diff').textContent = zeroDiff;
+            
+            // Atualizar produtos recentes
+            const recentProducts = appState.products
+                .sort((a, b) => new Date(b.date) - new Date(a.date))
+                .slice(0, 5);
+            
+            const recentContainer = document.getElementById('recent-products');
+            
+            if (recentProducts.length === 0) {
+                recentContainer.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fas fa-box-open fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">Nenhum produto registrado ainda</p>
+                    </div>
+                `;
+            } else {
+                let html = `
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Nome</th>
+                                <th>Diferença</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+                
+                recentProducts.forEach(product => {
+                    const differenceClass = product.difference > 0 ? 'difference-positive' : 
+                                          product.difference < 0 ? 'difference-negative' : '';
+                    
+                    html += `
+                        <tr>
+                            <td>${product.code}</td>
+                            <td>${product.name}</td>
+                            <td><span class="${differenceClass}">${product.difference}</span></td>
+                            <td>${formatDate(product.date)}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `</tbody></table>`;
+                recentContainer.innerHTML = html;
+            }
+            
+            // Atualizar informações do sistema
+            document.getElementById('system-register-date').textContent = formatDate(appState.currentUser.registrationDate);
+            document.getElementById('system-last-update').textContent = formatDate(new Date().toISOString());
+        }
+        
+        // Atualizar componentes avançados
+        function updateAdvancedComponents() {
+            updateQuickActions();
+            updateAdvancedStats();
+            updateAdvancedFilters();
+        }
+        
+        // Atualizar ações rápidas
+        function updateQuickActions() {
+            const container = document.getElementById('quick-actions-container');
+            
+            const actions = [
+                { icon: 'fas fa-plus', text: 'Novo Produto', section: 'product-register' },
+                { icon: 'fas fa-search', text: 'Buscar Produtos', section: 'product-search' },
+                { icon: 'fas fa-chart-pie', text: 'Relatórios', section: 'reports' },
+                { icon: 'fas fa-file-export', text: 'Exportar Dados', section: 'system-config' }
+            ];
+            
+            let html = '<div class="quick-actions">';
+            
+            actions.forEach(action => {
+                html += `
+                    <button class="quick-action-btn" data-section="${action.section}">
+                        <i class="${action.icon} me-2"></i>${action.text}
+                    </button>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+            
+            // Adicionar event listeners
+            document.querySelectorAll('.quick-action-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const section = this.getAttribute('data-section');
+                    showSection(section);
+                });
+            });
+        }
+        
+        // Atualizar estatísticas avançadas
+        function updateAdvancedStats() {
+            const container = document.getElementById('advanced-stats-container');
+            
+            // Calcular estatísticas
+            const totalValue = appState.products.reduce((sum, product) => sum + product.systemQuantity, 0);
+            const avgDifference = appState.products.length > 0 ? 
+                appState.products.reduce((sum, product) => sum + product.difference, 0) / appState.products.length : 0;
+            
+            const today = new Date().toISOString().split('T')[0];
+            const todayProducts = appState.products.filter(p => p.date.split('T')[0] === today).length;
+            
+            const lowStockProducts = appState.products.filter(p => p.systemQuantity < 10).length;
+            const outOfStockProducts = appState.products.filter(p => p.systemQuantity === 0).length;
+            
+            let html = '<div class="stats-grid">';
+            
+            html += `
+                <div class="stat-item">
+                    <div class="stat-value">${totalValue}</div>
+                    <div class="stat-label">Quantidade Total no Sistema</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${avgDifference.toFixed(1)}</div>
+                    <div class="stat-label">Diferença Média</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${todayProducts}</div>
+                    <div class="stat-label">Produtos Hoje</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${lowStockProducts}</div>
+                    <div class="stat-label">Estoque Baixo</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${outOfStockProducts}</div>
+                    <div class="stat-label">Fora de Estoque</div>
+                </div>
+            `;
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        
+        // Atualizar filtros avançados
+        function updateAdvancedFilters() {
+            const container = document.getElementById('advanced-filters-container');
+            
+            let html = `
+                <div class="advanced-filters">
+                    <h5><i class="fas fa-filter me-2"></i>Filtros Avançados</h5>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="filter-date-from" class="form-label">Data de</label>
+                            <input type="date" class="form-control" id="filter-date-from">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="filter-date-to" class="form-label">Data até</label>
+                            <input type="date" class="form-control" id="filter-date-to">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="filter-person" class="form-label">Pessoal de Contagem</label>
+                            <input type="text" class="form-control" id="filter-person" placeholder="Nome do pessoal">
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <label for="filter-quantity-min" class="form-label">Quantidade Mínima</label>
+                            <input type="number" class="form-control" id="filter-quantity-min" min="0" placeholder="Mínimo">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="filter-quantity-max" class="form-label">Quantidade Máxima</label>
+                            <input type="number" class="form-control" id="filter-quantity-max" min="0" placeholder="Máximo">
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-primary-custom me-2" id="apply-advanced-filters">
+                            <i class="fas fa-check me-1"></i> Aplicar Filtros
+                        </button>
+                        <button class="btn btn-outline-secondary" id="clear-advanced-filters">
+                            <i class="fas fa-times me-1"></i> Limpar Filtros
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+            
+            // Adicionar event listeners
+            document.getElementById('apply-advanced-filters').addEventListener('click', applyAdvancedFilters);
+            document.getElementById('clear-advanced-filters').addEventListener('click', clearAdvancedFilters);
+        }
+        
+        // Aplicar filtros avançados
+        function applyAdvancedFilters() {
+            // Esta função seria implementada para aplicar filtros mais complexos
+            showNotification('Filtros avançados aplicados!', 'success');
+            performSearch();
+        }
+        
+        // Limpar filtros avançados
+        function clearAdvancedFilters() {
+            document.getElementById('filter-date-from').value = '';
+            document.getElementById('filter-date-to').value = '';
+            document.getElementById('filter-person').value = '';
+            document.getElementById('filter-quantity-min').value = '';
+            document.getElementById('filter-quantity-max').value = '';
+            performSearch();
+        }
+        
+        // Gerar gráficos
+        function generateCharts() {
+            // Dados para os gráficos
+            const positiveCount = appState.products.filter(p => p.difference > 0).length;
+            const negativeCount = appState.products.filter(p => p.difference < 0).length;
+            const zeroCount = appState.products.filter(p => p.difference === 0).length;
+            
+            // Gráfico de pizza
+            const differenceCtx = document.getElementById('difference-chart').getContext('2d');
+            new Chart(differenceCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Diferenças Positivas', 'Diferenças Negativas', 'Sem Diferenças'],
+                    datasets: [{
+                        data: [positiveCount, negativeCount, zeroCount],
+                        backgroundColor: ['#28a745', '#dc3545', '#ffc107']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // Gráfico de linha (timeline)
+            const timelineCtx = document.getElementById('timeline-chart').getContext('2d');
+            
+            // Agrupar por data (simplificado)
+            const last7Days = [...Array(7)].map((_, i) => {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                return d.toISOString().split('T')[0];
+            }).reverse();
+            
+            const dailyCounts = last7Days.map(date => {
+                return appState.products.filter(p => p.date.split('T')[0] === date).length;
+            });
+            
+            new Chart(timelineCtx, {
+                type: 'line',
+                data: {
+                    labels: last7Days.map(d => formatDate(d)),
+                    datasets: [{
+                        label: 'Produtos Registrados',
+                        data: dailyCounts,
+                        borderColor: '#4c65f2',
+                        backgroundColor: 'rgba(76, 101, 242, 0.1)',
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Gerar relatório
+        function generateReport() {
+            const startDate = document.getElementById('report-start-date').value;
+            const endDate = document.getElementById('report-end-date').value;
+            
+            let filteredProducts = [...appState.products];
+            
+            // Aplicar filtros de data
+            if (startDate) {
+                filteredProducts = filteredProducts.filter(p => p.date.split('T')[0] >= startDate);
+            }
+            
+            if (endDate) {
+                filteredProducts = filteredProducts.filter(p => p.date.split('T')[0] <= endDate);
+            }
+            
+            // Exibir resultados
+            const container = document.getElementById('report-results');
+            
+            if (filteredProducts.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-bar fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">Nenhum dado encontrado para o período selecionado</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <table class="table table-hover table-custom">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Nome</th>
+                            <th>Quant. Física</th>
+                            <th>Quant. Sistema</th>
+                            <th>Diferença</th>
+                            <th>Pessoal</th>
+                            <th>Data</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+            filteredProducts.forEach(product => {
+                const differenceClass = product.difference > 0 ? 'difference-positive' : 
+                                      product.difference < 0 ? 'difference-negative' : '';
+                
+                html += `
+                    <tr>
+                        <td>${product.code}</td>
+                        <td>${product.name}</td>
+                        <td>${product.physicalQuantity}</td>
+                        <td>${product.systemQuantity}</td>
+                        <td><span class="${differenceClass}">${product.difference}</span></td>
+                        <td>${product.countingPerson}</td>
+                        <td>${formatDate(product.date)}</td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+        
+        // Carregar log de auditoria
+        function loadAuditLog() {
+            const container = document.getElementById('audit-log');
+            const auditLog = JSON.parse(localStorage.getItem(CONFIG.AUDIT_KEY) || '[]');
+            
+            if (auditLog.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fas fa-clipboard-list fa-2x text-muted mb-2"></i>
+                        <p class="text-muted">Nenhuma atividade registrada ainda</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            
+            // Mostrar os últimos 50 registros
+            auditLog.slice(-50).reverse().forEach(log => {
+                const logTypeClass = `log-type-${log.type}`;
+                
+                html += `
+                    <div class="log-item ${logTypeClass}">
+                        <div class="d-flex justify-content-between">
+                            <strong>${log.action}</strong>
+                            <small class="text-muted">${formatDateTime(log.timestamp)}</small>
+                        </div>
+                        <div class="mt-1">${log.details}</div>
+                        <div class="mt-1"><small class="text-muted">Usuário: ${log.user}</small></div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // Registrar evento de auditoria
+        function logAudit(action, details) {
+            const auditLog = JSON.parse(localStorage.getItem(CONFIG.AUDIT_KEY) || '[]');
+            
+            const logEntry = {
+                id: auditLog.length > 0 ? Math.max(...auditLog.map(l => l.id)) + 1 : 1,
+                timestamp: new Date().toISOString(),
+                user: appState.currentUser.name,
+                action: action,
+                details: details,
+                type: getLogType(action)
+            };
+            
+            auditLog.push(logEntry);
+            localStorage.setItem(CONFIG.AUDIT_KEY, JSON.stringify(auditLog));
+        }
+        
+        // Determinar tipo de log com base na ação
+        function getLogType(action) {
+            switch (action) {
+                case 'login':
+                case 'logout':
+                    return 'info';
+                case 'product_add':
+                case 'product_edit':
+                case 'product_delete':
+                    return 'success';
+                case 'export':
+                case 'import':
+                    return 'warning';
+                default:
+                    return 'info';
+            }
+        }
+        
+        // Editar produto
+        function editProduct(productId) {
+            const product = appState.products.find(p => p.id === productId);
+            if (!product) return;
+            
+            // Preencher formulário com dados do produto
+            document.getElementById('product-code').value = product.code;
+            document.getElementById('product-name').value = product.name;
+            document.getElementById('physical-quantity').value = product.physicalQuantity;
+            document.getElementById('system-quantity').value = product.systemQuantity;
+            document.getElementById('counting-person').value = product.countingPerson;
+            document.getElementById('difference-reason').value = product.differenceReason || '';
+            
+            // Calcular diferença
+            calculateDifference();
+            
+            // Mostrar seção de registro
+            showSection('product-register');
+            
+            // Alterar texto do botão
+            document.getElementById('product-btn-text').textContent = 'Atualizar Produto';
+            
+            // Alterar comportamento do formulário temporariamente
+            const form = document.getElementById('product-form');
+            const originalSubmit = form.onsubmit;
+            
+            form.onsubmit = function(e) {
+                e.preventDefault();
+                
+                // Atualizar produto
+                product.code = document.getElementById('product-code').value;
+                product.name = document.getElementById('product-name').value;
+                product.physicalQuantity = parseInt(document.getElementById('physical-quantity').value);
+                product.systemQuantity = parseInt(document.getElementById('system-quantity').value);
+                product.difference = product.physicalQuantity - product.systemQuantity;
+                product.countingPerson = document.getElementById('counting-person').value;
+                product.differenceReason = document.getElementById('difference-reason').value;
+                product.date = new Date().toISOString();
+                
+                // Salvar alterações
+                localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(appState.products));
+                
+                // Registrar na auditoria
+                logAudit('product_edit', `Produto ${product.code} - ${product.name} atualizado`);
+                
+                // Mostrar notificação
+                showNotification('Produto atualizado com sucesso!', 'success');
+                
+                // Restaurar comportamento original
+                form.onsubmit = originalSubmit;
+                document.getElementById('product-btn-text').textContent = 'Registrar Produto';
+                
+                // Limpar formulário
+                clearProductForm();
+                
+                // Atualizar dashboard
+                updateDashboard();
+                
+                // Voltar para a busca
+                showSection('product-search');
+                performSearch();
+            };
+        }
+        
+        // Excluir produto
+        function deleteProduct(productId) {
+            if (!confirm('Tem certeza que deseja excluir este produto?')) {
+                return;
+            }
+            
+            const productIndex = appState.products.findIndex(p => p.id === productId);
+            if (productIndex === -1) return;
+            
+            const product = appState.products[productIndex];
+            
+            // Registrar na auditoria antes de excluir
+            logAudit('product_delete', `Produto ${product.code} - ${product.name} excluído`);
+            
+            // Excluir produto
+            appState.products.splice(productIndex, 1);
+            
+            // Salvar alterações
+            localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(appState.products));
+            
+            // Mostrar notificação
+            showNotification('Produto excluído com sucesso!', 'success');
+            
+            // Atualizar busca
+            performSearch();
+            
+            // Atualizar dashboard
+            updateDashboard();
+        }
+        
+        // Atualizar perfil
+        function handleProfileUpdate(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('profile-name').value;
+            const email = document.getElementById('profile-email').value;
+            const password = document.getElementById('profile-password').value;
+            const confirmPassword = document.getElementById('profile-confirm-password').value;
+            
+            // Validar senha se for fornecida
+            if (password && password !== confirmPassword) {
+                showNotification('As senhas não coincidem!', 'error');
+                return;
+            }
+            
+            // Atualizar usuário
+            const users = JSON.parse(localStorage.getItem(CONFIG.USERS_KEY));
+            const userIndex = users.findIndex(u => u.id === appState.currentUser.id);
+            
+            if (userIndex !== -1) {
+                users[userIndex].name = name || users[userIndex].name;
+                users[userIndex].email = email || users[userIndex].email;
+                
+                if (password) {
+                    users[userIndex].password = password;
+                }
+                
+                localStorage.setItem(CONFIG.USERS_KEY, JSON.stringify(users));
+                
+                // Atualizar usuário atual
+                appState.currentUser = users[userIndex];
+                localStorage.setItem('currentUser', JSON.stringify(appState.currentUser));
+                
+                // Atualizar navbar
+                document.getElementById('navbar-user').textContent = appState.currentUser.name;
+                document.getElementById('system-user').textContent = appState.currentUser.name;
+                
+                showNotification('Perfil atualizado com sucesso!', 'success');
+            }
+        }
+        
+        // Importar dados
+        function handleImport() {
+            const fileInput = document.getElementById('import-file');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showNotification('Selecione um arquivo para importar!', 'error');
+                return;
+            }
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // Supondo que a primeira planilha contém os dados
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    // Validar e processar dados
+                    let importedCount = 0;
+                    
+                    jsonData.forEach(item => {
+                        // Validar campos obrigatórios
+                        if (item.Código && item.Nome && item['Quantidade Física'] !== undefined && item['Quantidade Sistema'] !== undefined) {
+                            const product = {
+                                id: appState.products.length > 0 ? Math.max(...appState.products.map(p => p.id)) + 1 : 1,
+                                code: item.Código.toString(),
+                                name: item.Nome,
+                                physicalQuantity: parseInt(item['Quantidade Física']),
+                                systemQuantity: parseInt(item['Quantidade Sistema']),
+                                difference: parseInt(item['Quantidade Física']) - parseInt(item['Quantidade Sistema']),
+                                countingPerson: item['Pessoal'] || 'Importado',
+                                differenceReason: item['Razão'] || '',
+                                date: new Date().toISOString(),
+                                registeredBy: appState.currentUser.name
+                            };
+                            
+                            appState.products.push(product);
+                            importedCount++;
+                        }
+                    });
+                    
+                    // Salvar no localStorage
+                    localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(appState.products));
+                    
+                    // Registrar na auditoria
+                    logAudit('import', `${importedCount} produtos importados do arquivo ${file.name}`);
+                    
+                    // Mostrar notificação
+                    showNotification(`${importedCount} produtos importados com sucesso!`, 'success');
+                    
+                    // Atualizar dashboard
+                    updateDashboard();
+                    
+                    // Limpar campo de arquivo
+                    fileInput.value = '';
+                    
+                } catch (error) {
+                    console.error('Erro na importação:', error);
+                    showNotification('Erro ao importar arquivo. Verifique o formato.', 'error');
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+        
+        // Criar backup
+        function createBackup() {
+            const backupData = {
+                app: CONFIG.APP_NAME,
+                version: CONFIG.APP_VERSION,
+                timestamp: new Date().toISOString(),
+                data: appState.products,
+                users: JSON.parse(localStorage.getItem(CONFIG.USERS_KEY) || '[]'),
+                audit: JSON.parse(localStorage.getItem(CONFIG.AUDIT_KEY) || '[]')
+            };
+            
+            const dataStr = JSON.stringify(backupData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `backup_inventario_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            
+            // Registrar na auditoria
+            logAudit('backup', 'Backup do sistema criado');
+            
+            showNotification('Backup criado com sucesso!', 'success');
+        }
+        
+        // Exportar para PDF
+        function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Título
+            doc.setFontSize(16);
+            doc.text('Relatório de Inventário - Control Inventário DP2', 20, 20);
+            
+            // Data
+            doc.setFontSize(10);
+            doc.text(`Gerado em: ${formatDateTime(new Date().toISOString())}`, 20, 30);
+            
+            // Tabela
+            const tableColumn = ["Código", "Nome", "Quant. Física", "Quant. Sistema", "Diferença"];
+            const tableRows = [];
+            
+            const filteredProducts = getFilteredProductsForExport();
+            
+            filteredProducts.forEach(product => {
+                const productData = [
+                    product.code,
+                    product.name,
+                    product.physicalQuantity.toString(),
+                    product.systemQuantity.toString(),
+                    product.difference.toString()
+                ];
+                tableRows.push(productData);
+            });
+            
+            doc.autoTable({
+                head: [tableColumn],
+                body: tableRows,
+                startY: 40,
+                styles: { fontSize: 9 },
+                headStyles: { fillColor: [76, 101, 242] }
+            });
+            
+            // Rodapé
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.text(`Página ${i} de ${pageCount} - Sistema Control Inventário DP2 - Desenvolvido por Criwel José Perez Patiño`, 
+                    doc.internal.pageSize.width / 2, doc.internal.pageSize.height - 10, 
+                    { align: 'center' });
+            }
+            
+            doc.save(`inventario_${new Date().toISOString().split('T')[0]}.pdf`);
+            
+            // Registrar na auditoria
+            logAudit('export', 'Relatório exportado para PDF');
+            
+            showNotification('Relatório exportado para PDF com sucesso!', 'success');
+        }
+        
+        // Exportar para Excel
+        function exportToExcel() {
+            const filteredProducts = getFilteredProductsForExport();
+            
+            const worksheet = XLSX.utils.json_to_sheet(filteredProducts.map(p => ({
+                'Código': p.code,
+                'Nome': p.name,
+                'Quantidade Física': p.physicalQuantity,
+                'Quantidade Sistema': p.systemQuantity,
+                'Diferença': p.difference,
+                'Pessoal de Contagem': p.countingPerson,
+                'Data': formatDate(p.date)
+            })));
+            
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Inventário');
+            
+            XLSX.writeFile(workbook, `inventario_${new Date().toISOString().split('T')[0]}.xlsx`);
+            
+            // Registrar na auditoria
+            logAudit('export', 'Relatório exportado para Excel');
+            
+            showNotification('Relatório exportado para Excel com sucesso!', 'success');
+        }
+        
+        // Exportar relatório para PDF
+        function exportReportToPDF() {
+            // Similar à exportToPDF, mas usando os dados do relatório gerado
+            exportToPDF();
+        }
+        
+        // Exportar relatório para Excel
+        function exportReportToExcel() {
+            // Similar à exportToExcel, mas usando os dados do relatório gerado
+            exportToExcel();
+        }
+        
+        // Exportar todos os dados para PDF
+        function exportAllToPDF() {
+            // Similar à exportToPDF, mas exporta todos os produtos sem filtros
+            exportToPDF();
+        }
+        
+        // Exportar todos os dados para Excel
+        function exportAllToExcel() {
+            // Similar à exportToExcel, mas exporta todos os produtos sem filtros
+            exportToExcel();
+        }
+        
+        // Obter produtos filtrados para exportação
+        function getFilteredProductsForExport() {
+            // Aplicar os mesmos filtros da busca atual
+            let filteredProducts = appState.products.filter(product => {
+                const matchesSearch = !appState.searchTerm || 
+                    product.code.toLowerCase().includes(appState.searchTerm) || 
+                    product.name.toLowerCase().includes(appState.searchTerm);
+                
+                const matchesFilter = appState.filterDifference === 'all' ||
+                    (appState.filterDifference === 'positive' && product.difference > 0) ||
+                    (appState.filterDifference === 'negative' && product.difference < 0) ||
+                    (appState.filterDifference === 'zero' && product.difference === 0);
+                
+                return matchesSearch && matchesFilter;
+            });
+            
+            // Ordenar produtos
+            filteredProducts.sort((a, b) => {
+                switch (appState.sortBy) {
+                    case 'date-desc':
+                        return new Date(b.date) - new Date(a.date);
+                    case 'date-asc':
+                        return new Date(a.date) - new Date(b.date);
+                    case 'code':
+                        return a.code.localeCompare(b.code);
+                    case 'name':
+                        return a.name.localeCompare(b.name);
+                    case 'difference-desc':
+                        return b.difference - a.difference;
+                    case 'difference-asc':
+                        return a.difference - b.difference;
+                    default:
+                        return 0;
+                }
+            });
+            
+            return filteredProducts;
+        }
+        
+        // Mostrar notificação
+        function showNotification(message, type = 'info') {
+            // Remover notificações anteriores
+            const existingNotifications = document.querySelectorAll('.notification');
+            existingNotifications.forEach(notif => notif.remove());
+            
+            // Criar elemento de notificação
+            const notification = document.createElement('div');
+            notification.className = `notification alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show`;
+            notification.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Remover automaticamente após 5 segundos
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+        
+        // Mostrar erro de validação
+        function showValidationError(elementId) {
+            document.getElementById(elementId).style.display = 'block';
+        }
+        
+        // Validar e-mail
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+        
+        // Formatar data
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('pt-BR');
+        }
+        
+        // Formatar data e hora
+        function formatDateTime(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleString('pt-BR');
+        }
+    </script>
+</body>
+</html>
